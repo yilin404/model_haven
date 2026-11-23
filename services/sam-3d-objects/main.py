@@ -288,7 +288,7 @@ class SAM3DObjectsEngine(ModelEngine):
         self,
         image: PILImage.Image,
         mask: PILImage.Image,
-        seed: int | None,
+        seed: int,
     ) -> dict[str, Any]:
         """Reconstruct one object and serialize its Gaussian and textured mesh.
 
@@ -297,7 +297,7 @@ class SAM3DObjectsEngine(ModelEngine):
                 intentionally owned by the caller.
             mask: Grayscale object mask with the same width and height as
                 ``image``.
-            seed: Optional SAM3D sampling seed.
+            seed: SAM3D sampling seed.
 
         Returns:
             Service result containing base64 PLY and GLB payloads plus pose,
@@ -379,7 +379,7 @@ class GenerateRequest(BaseModel):
         ...,
         description="Base64-encoded mask image string and will be decoded to PILImage.Image",
     )
-    seed: int | None = Field(default=42, description="Random seed")
+    seed: int = Field(default=42, description="Random seed")
 
     @field_validator("image", mode="before", json_schema_input_type=str)
     @classmethod

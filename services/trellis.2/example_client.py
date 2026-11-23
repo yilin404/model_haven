@@ -24,8 +24,8 @@ def check_health(base_url: str) -> dict:
 def generate_3d(
     base_url: str,
     image_path: str,
-    seed: int | None = None,
-    pipeline_type: str | None = None,
+    seed: int = -1,
+    pipeline_type: str = "auto",
     preprocess_image: bool = True,
     decimation_target: int = 1000000,
     texture_size: int = 2048,
@@ -37,9 +37,9 @@ def generate_3d(
     Args:
         base_url: Server base URL
         image_path: Path to input image file
-        seed: Random seed (None for random)
+        seed: Random seed (-1 for random)
         pipeline_type: Resolution pipeline ('512', '1024', '1024_cascade',
-            '1536_cascade' or None for model default)
+            '1536_cascade' or 'auto' for model default)
         preprocess_image: Whether to remove the background server-side
         decimation_target: Target vertex count of the exported mesh
         texture_size: Baked texture resolution
@@ -54,13 +54,12 @@ def generate_3d(
     payload = {
         "image": image_b64,
         "seed": seed,
+        "pipeline_type": pipeline_type,
         "preprocess_image": preprocess_image,
         "decimation_target": decimation_target,
         "texture_size": texture_size,
         "remesh": remesh,
     }
-    if pipeline_type is not None:
-        payload["pipeline_type"] = pipeline_type
 
     print("Sending image-to-3D generation request")
     print(f"  Image: {image_path}")

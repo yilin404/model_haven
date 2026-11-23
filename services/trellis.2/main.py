@@ -93,7 +93,7 @@ class Trellis2Engine(ModelEngine):
     def _run_inference_impl(
         self,
         image: PILImage.Image,
-        seed: int | None,
+        seed: int,
         pipeline_type: str | None,
         preprocess_image: bool,
         decimation_target: int,
@@ -101,7 +101,8 @@ class Trellis2Engine(ModelEngine):
         remesh: bool,
     ) -> dict[str, Any]:
         torch.cuda.set_device(self.gpu_id)
-        seed = seed if seed is not None else torch.randint(0, 2**32, (1,)).item()
+        if seed < 0:
+            seed = torch.randint(0, 2**32, (1,)).item()
 
         logger.info(
             f"Generating 3D from image (seed={seed}, pipeline_type={pipeline_type}, "
@@ -156,10 +157,16 @@ class GenerateRequest(BaseModel):
         ...,
         description="Base64-encoded image string and will be decoded to PILImage.Image",
     )
-    seed: int | None = Field(default=None, description="Random seed")
-    pipeline_type: Literal["512", "1024", "1024_cascade", "1536_cascade"] | None = Field(
-        default=None,
-        description="Resolution pipeline; None uses the model default (1024_cascade)",
+    seed: int = Field(
+        default=-1,
+        ge=-1,
+        description="Random seed; -1 picks a random seed",
+    )
+    pipeline_type: Literal[
+        "auto", "512", "1024", "1024_cascade", "1536_cascade"
+    ] = Field(
+        default="auto",
+        description="Resolution pipeline; 'auto' uses the model default (1024_cascade)",
     )
     preprocess_image: bool = Field(
         default=True, description="Whether to remove the background (BiRefNet)"
@@ -208,7 +215,9 @@ class Trellis2Server(BaseFastAPIServer):
             result = await self._engine.run_inference(
                 image=request.image,
                 seed=request.seed,
-                pipeline_type=request.pipeline_type,
+                pipeline_type=(
+                    request.pipeline_type if request.pipeline_type != "auto" else None
+                ),
                 preprocess_image=request.preprocess_image,
                 decimation_target=request.decimation_target,
                 texture_size=request.texture_size,

@@ -24,7 +24,7 @@ def check_health(base_url: str) -> dict:
 def tag(
     base_url: str,
     image_path: str,
-    threshold: float | None = None,
+    threshold: float = 0.0,
 ) -> dict:
     """
     Tag objects in an image using RAM++.
@@ -32,7 +32,8 @@ def tag(
     Args:
         base_url: Server base URL
         image_path: Path to input image file
-        threshold: Optional unified threshold override
+        threshold: Unified threshold for all classes; 0 uses the model's
+            built-in per-class thresholds
 
     Returns:
         Response dictionary from server
@@ -40,9 +41,7 @@ def tag(
     with open(image_path, "rb") as f:
         image_b64 = base64.b64encode(f.read()).decode("utf-8")
 
-    payload = {"image": image_b64}
-    if threshold is not None:
-        payload["threshold"] = threshold
+    payload = {"image": image_b64, "threshold": threshold}
 
     print(f"Sending tagging request: {image_path}")
     start_time = time.time()

@@ -15,6 +15,7 @@ import argparse
 import base64
 import logging
 import os
+import random
 import sys
 import time
 from io import BytesIO
@@ -101,7 +102,7 @@ class FLUX2KleinEngine(ModelEngine):
     def _run_inference_impl(
         self,
         prompt: str,
-        seed: int | None,
+        seed: int,
         height: int,
         width: int,
         num_inference_steps: int,
@@ -118,12 +119,10 @@ class FLUX2KleinEngine(ModelEngine):
         start_time = time.monotonic()
 
         try:
+            if seed < 0:
+                seed = random.randint(0, 2**32 - 1)
             device = f"cuda:{self.gpu_id}"
-            generator = (
-                torch.Generator(device=device).manual_seed(seed)
-                if seed is not None
-                else None
-            )
+            generator = torch.Generator(device=device).manual_seed(seed)
 
             output = self.pipeline(
                 prompt=prompt,
@@ -176,8 +175,10 @@ class TextToImageRequest(BaseModel):
     prompt: str = Field(
         ..., min_length=1, description="Text prompt for image generation"
     )
-    seed: int | None = Field(
-        default=None, description="Random seed for reproducibility"
+    seed: int = Field(
+        default=-1,
+        ge=-1,
+        description="Random seed for reproducibility; -1 picks a random seed",
     )
     height: int = Field(
         default=1024, gt=0, le=2048, description="Image height in pixels"
@@ -210,8 +211,10 @@ class ImageToImageRequest(BaseModel):
             "with the reference image"
         ),
     )
-    seed: int | None = Field(
-        default=None, description="Random seed for reproducibility"
+    seed: int = Field(
+        default=-1,
+        ge=-1,
+        description="Random seed for reproducibility; -1 picks a random seed",
     )
     height: int = Field(
         default=1024, gt=0, le=2048, description="Output image height in pixels"
@@ -233,16 +236,6 @@ class ImageToImageRequest(BaseModel):
     )
     num_images_per_prompt: int = Field(
         default=1, ge=1, le=4, description="Number of images to generate"
-    )
-    strength: float | None = Field(
-        default=None,
-        ge=0.0,
-        le=1.0,
-        description=(
-            "Ignored by FLUX.2 Klein: it edits via reference conditioning, "
-            "not strength-based denoising. Accepted only for client "
-            "compatibility."
-        ),
     )
 
 

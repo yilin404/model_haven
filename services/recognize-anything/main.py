@@ -133,11 +133,14 @@ class TagRequest(BaseModel):
         ...,
         description="Base64-encoded image string and will be decoded to PILImage.Image",
     )
-    threshold: float | None = Field(
-        default=None,
+    threshold: float = Field(
+        default=0.0,
         ge=0,
         le=1,
-        description="Optional unified threshold override (default: RAM++ per-class thresholds)",
+        description=(
+            "Unified threshold applied to all classes; "
+            "0 uses the model's built-in per-class thresholds"
+        ),
     )
 
     @field_validator("image", mode="before", json_schema_input_type=str)
@@ -175,7 +178,7 @@ class RamServer(BaseFastAPIServer):
         @self._app.post("/tag", response_model=TagResponse)
         async def tag(request: TagRequest):
             result = await self._engine.run_inference(
-                request.image, request.threshold
+                request.image, request.threshold or None
             )
             if result["status"] == "error":
                 raise HTTPException(

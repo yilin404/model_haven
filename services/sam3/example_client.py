@@ -29,7 +29,7 @@ def segment_text(
     base_url: str,
     image_path: str,
     text_prompts: list[str],
-    confidence_threshold: float | None = None,
+    confidence_threshold: float = 0.5,
 ) -> dict:
     """
     Segment objects in an image using one or more text prompts.
@@ -38,7 +38,7 @@ def segment_text(
         base_url: Server base URL
         image_path: Path to input image file
         text_prompts: One or more text prompts for segmentation
-        confidence_threshold: Confidence threshold override
+        confidence_threshold: Confidence threshold shared by all prompts
 
     Returns:
         Response dictionary from server
@@ -49,9 +49,8 @@ def segment_text(
     payload = {
         "image": image_b64,
         "text_prompts": text_prompts,
+        "confidence_threshold": confidence_threshold,
     }
-    if confidence_threshold is not None:
-        payload["confidence_threshold"] = confidence_threshold
 
     print(
         f"Sending segmentation request with {len(text_prompts)} prompt(s): "

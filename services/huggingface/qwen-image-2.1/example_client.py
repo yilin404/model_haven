@@ -24,15 +24,15 @@ def check_health(base_url: str) -> dict:
 def text_to_image(
     base_url: str,
     prompt: str,
-    seed: int | None = None,
+    seed: int = -1,
     height: int = 2048,
     width: int = 2048,
     num_inference_steps: int = 40,
     true_cfg_scale: float = 1.0,
-    negative_prompt: str | None = None,
+    negative_prompt: str = "",
     num_images: int = 1,
 ) -> dict:
-    """Generate image(s) from a text prompt."""
+    """Generate image(s) from a text prompt. seed=-1 picks a random seed."""
     payload = {
         "prompt": prompt,
         "seed": seed,
@@ -59,10 +59,10 @@ def image_editing(
     base_url: str,
     prompt: str,
     image_paths: list[str],
-    seed: int | None = None,
+    seed: int = -1,
     num_inference_steps: int = 40,
     true_cfg_scale: float = 1.0,
-    negative_prompt: str | None = None,
+    negative_prompt: str = "",
     num_images: int = 1,
 ) -> dict:
     """Edit reference image(s) with a text instruction (1-10 images)."""

@@ -83,13 +83,18 @@ class DepthRequest(BaseModel):
         max_length=MAX_IMAGES,
         description="Base64-encoded PNG/JPEG images",
     )
+    # Intentionally nullable: omitting both lets the model estimate cameras;
+    # there is no static sentinel that can express "estimate". When provided,
+    # they must come as a pair (validated in the model below).
     extrinsics: NDArrayData | None = Field(
         default=None,
-        description="Optional float array with shape (N, 4, 4)",
+        description="Optional camera extrinsics, float array with shape (N, 4, 4); "
+        "omit to let the model estimate cameras",
     )
     intrinsics: NDArrayData | None = Field(
         default=None,
-        description="Optional float array with shape (N, 3, 3)",
+        description="Optional camera intrinsics, float array with shape (N, 3, 3); "
+        "omit to let the model estimate cameras",
     )
     process_res: int = Field(default=DEFAULT_PROCESS_RES, ge=128, le=2048)
     process_res_method: Literal["upper_bound_resize", "lower_bound_resize"] = (

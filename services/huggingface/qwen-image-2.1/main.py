@@ -19,6 +19,7 @@ import argparse
 import base64
 import logging
 import os
+import random
 import sys
 import time
 from io import BytesIO
@@ -113,12 +114,12 @@ class QwenImage21Engine(ModelEngine):
     def _run_inference_impl(
         self,
         prompt: str,
-        seed: int | None,
+        seed: int,
         height: int | None,
         width: int | None,
         num_inference_steps: int,
         true_cfg_scale: float,
-        negative_prompt: str | None,
+        negative_prompt: str,
         num_images_per_prompt: int,
         images: list[Image.Image] | None = None,
     ) -> dict[str, Any]:
@@ -131,17 +132,15 @@ class QwenImage21Engine(ModelEngine):
         start_time = time.monotonic()
 
         try:
-            generator = (
-                torch.Generator(f"cuda:{self.gpu_id}").manual_seed(seed)
-                if seed is not None
-                else None
-            )
+            if seed < 0:
+                seed = random.randint(0, 2**32 - 1)
+            generator = torch.Generator(f"cuda:{self.gpu_id}").manual_seed(seed)
 
             # Qwen-Image-2.1 has no guidance_scale; true CFG is enabled by
             # true_cfg_scale > 1 together with a negative prompt string
             # (an empty string is sufficient per the official model card).
             effective_negative_prompt = negative_prompt
-            if true_cfg_scale > 1 and negative_prompt is None:
+            if true_cfg_scale > 1 and not negative_prompt:
                 effective_negative_prompt = ""
 
             output = self.pipeline(
@@ -204,8 +203,10 @@ class TextToImageRequest(BaseModel):
     prompt: str = Field(
         ..., min_length=1, description="Text prompt for image generation"
     )
-    seed: int | None = Field(
-        default=None, description="Random seed for reproducibility"
+    seed: int = Field(
+        default=-1,
+        ge=-1,
+        description="Random seed for reproducibility; -1 picks a random seed",
     )
     height: int = Field(
         default=2048,
@@ -234,11 +235,11 @@ class TextToImageRequest(BaseModel):
             "per-step compute) and requires a negative prompt"
         ),
     )
-    negative_prompt: str | None = Field(
-        default=None,
+    negative_prompt: str = Field(
+        default="",
         description=(
             "Negative prompt, only used when true_cfg_scale > 1 "
-            "(an empty string is sent if omitted)"
+            "(an empty string is sufficient per the official model card)"
         ),
     )
     num_images_per_prompt: int = Field(
@@ -258,25 +259,25 @@ class ImageEditingRequest(BaseModel):
         max_length=MAX_REFERENCE_IMAGES,
         description="Base64-encoded reference images (PNG/JPEG), 1-10 images",
     )
-    seed: int | None = Field(
-        default=None, description="Random seed for reproducibility"
+    seed: int = Field(
+        default=-1,
+        ge=-1,
+        description="Random seed for reproducibility; -1 picks a random seed",
     )
-    height: int | None = Field(
-        default=None,
-        gt=0,
+    height: int = Field(
+        default=0,
+        ge=0,
         le=4096,
         description=(
-            "Output height; derived from the first reference image's "
-            "aspect ratio when omitted"
+            "Output height; 0 derives from the first reference image's aspect ratio"
         ),
     )
-    width: int | None = Field(
-        default=None,
-        gt=0,
+    width: int = Field(
+        default=0,
+        ge=0,
         le=4096,
         description=(
-            "Output width; derived from the first reference image's "
-            "aspect ratio when omitted"
+            "Output width; 0 derives from the first reference image's aspect ratio"
         ),
     )
     num_inference_steps: int = Field(
@@ -285,8 +286,8 @@ class ImageEditingRequest(BaseModel):
     true_cfg_scale: float = Field(
         default=1.0, ge=1.0, le=20.0, description="True CFG scale (>1 enables CFG)"
     )
-    negative_prompt: str | None = Field(
-        default=None, description="Negative prompt (used when true_cfg_scale > 1)"
+    negative_prompt: str = Field(
+        default="", description="Negative prompt (used when true_cfg_scale > 1)"
     )
     num_images_per_prompt: int = Field(
         default=1, ge=1, le=4, description="Number of images to generate"
@@ -335,8 +336,9 @@ class QwenImage21Server(BaseFastAPIServer):
             result = await self._engine.run_inference(
                 prompt=request.prompt,
                 seed=request.seed,
-                height=request.height,
-                width=request.width,
+                # 0 = derive output size from the first reference image
+                height=request.height or None,
+                width=request.width or None,
                 num_inference_steps=request.num_inference_steps,
                 true_cfg_scale=request.true_cfg_scale,
                 negative_prompt=request.negative_prompt,

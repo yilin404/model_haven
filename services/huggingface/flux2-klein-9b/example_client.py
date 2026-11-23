@@ -24,7 +24,7 @@ def check_health(base_url: str) -> dict:
 def text_to_image(
     base_url: str,
     prompt: str,
-    seed: int | None = None,
+    seed: int = -1,
     height: int = 1024,
     width: int = 1024,
     num_inference_steps: int = 4,

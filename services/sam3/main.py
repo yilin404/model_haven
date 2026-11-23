@@ -151,13 +151,9 @@ class Sam3Engine(ModelEngine):
         self,
         image: PILImage.Image,
         text_prompts: list[str],
-        confidence_threshold: float | None,
+        confidence_threshold: float,
     ) -> dict[str, Any]:
-        threshold = (
-            confidence_threshold
-            if confidence_threshold is not None
-            else DEFAULT_CONFIDENCE_THRESHOLD
-        )
+        threshold = confidence_threshold
 
         logger.info(
             f"Segmenting image with {len(text_prompts)} prompt(s): {text_prompts}"
@@ -271,12 +267,9 @@ class Sam3Engine(ModelEngine):
     def _segment_geometry_impl(
         self,
         image: PILImage.Image,
-        points: list[list[float]] | None,
-        boxes: list[list[float]] | None,
+        points: list[list[float]],
+        boxes: list[list[float]],
     ) -> dict[str, Any]:
-        points = points or []
-        boxes = boxes or []
-
         logger.info(
             f"Segmenting image with {len(points)} point prompt(s) and "
             f"{len(boxes)} box prompt(s)"
@@ -379,11 +372,11 @@ class SegmentRequest(BaseSegmentRequest):
             "strings. Multiple prompts are segmented together in one forward pass."
         ),
     )
-    confidence_threshold: float | None = Field(
-        default=None,
+    confidence_threshold: float = Field(
+        default=DEFAULT_CONFIDENCE_THRESHOLD,
         ge=0,
         le=1,
-        description="Confidence threshold shared by all prompts (default: 0.5)",
+        description="Confidence threshold shared by all prompts",
     )
 
     @field_validator("text_prompts", mode="before")
@@ -403,15 +396,15 @@ class SegmentRequest(BaseSegmentRequest):
 
 
 class GeometrySegmentRequest(BaseSegmentRequest):
-    points: list[list[float]] | None = Field(
-        default=None,
+    points: list[list[float]] = Field(
+        default_factory=list,
         description=(
             "Point prompts, each [x, y] in pixels on the original image. "
             "Each point returns the mask of the object it clicks on."
         ),
     )
-    boxes: list[list[float]] | None = Field(
-        default=None,
+    boxes: list[list[float]] = Field(
+        default_factory=list,
         description=(
             "Box prompts, each [x1, y1, x2, y2] (XYXY) in pixels on the "
             "original image. Each box returns the mask of the object inside it."

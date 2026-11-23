@@ -25,7 +25,7 @@ def generate_3d(
     base_url: str,
     image_path: str,
     mask_path: str,
-    seed: int | None = 42,
+    seed: int = 42,
 ) -> dict:
     """
     Reconstruct 3D object from image and mask.

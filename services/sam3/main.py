@@ -17,7 +17,7 @@ import os
 import sys
 import time
 from io import BytesIO
-from typing import Any, Dict, Optional, Union
+from typing import Any
 
 import numpy as np
 import torch
@@ -131,7 +131,7 @@ class Sam3Engine(ModelEngine):
         mask_pil.save(buffer, format="PNG")
         return base64.b64encode(buffer.getvalue()).decode("utf-8")
 
-    def _run_inference_impl(self, task: str, **kwargs) -> Dict[str, Any]:
+    def _run_inference_impl(self, task: str, **kwargs) -> dict[str, Any]:
         torch.cuda.set_device(self.gpu_id)
         try:
             if task == "text":
@@ -151,8 +151,8 @@ class Sam3Engine(ModelEngine):
         self,
         image: PILImage.Image,
         text_prompts: list[str],
-        confidence_threshold: Optional[float],
-    ) -> Dict[str, Any]:
+        confidence_threshold: float | None,
+    ) -> dict[str, Any]:
         threshold = (
             confidence_threshold
             if confidence_threshold is not None
@@ -271,9 +271,9 @@ class Sam3Engine(ModelEngine):
     def _segment_geometry_impl(
         self,
         image: PILImage.Image,
-        points: Optional[list[list[float]]],
-        boxes: Optional[list[list[float]]],
-    ) -> Dict[str, Any]:
+        points: list[list[float]] | None,
+        boxes: list[list[float]] | None,
+    ) -> dict[str, Any]:
         points = points or []
         boxes = boxes or []
 
@@ -372,14 +372,14 @@ class BaseSegmentRequest(BaseModel):
 
 
 class SegmentRequest(BaseSegmentRequest):
-    text_prompts: Union[str, list[str]] = Field(
+    text_prompts: str | list[str] = Field(
         ...,
         description=(
             "Text prompt(s) for segmentation: a single string or a list of "
             "strings. Multiple prompts are segmented together in one forward pass."
         ),
     )
-    confidence_threshold: Optional[float] = Field(
+    confidence_threshold: float | None = Field(
         default=None,
         ge=0,
         le=1,
@@ -403,14 +403,14 @@ class SegmentRequest(BaseSegmentRequest):
 
 
 class GeometrySegmentRequest(BaseSegmentRequest):
-    points: Optional[list[list[float]]] = Field(
+    points: list[list[float]] | None = Field(
         default=None,
         description=(
             "Point prompts, each [x, y] in pixels on the original image. "
             "Each point returns the mask of the object it clicks on."
         ),
     )
-    boxes: Optional[list[list[float]]] = Field(
+    boxes: list[list[float]] | None = Field(
         default=None,
         description=(
             "Box prompts, each [x1, y1, x2, y2] (XYXY) in pixels on the "
@@ -458,10 +458,10 @@ class PromptResult(BaseModel):
 
 class SegmentResponse(BaseModel):
     status: str
-    results: Optional[list[PromptResult]] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    results: list[PromptResult] | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class GeometryMaskResult(BaseModel):
@@ -471,10 +471,10 @@ class GeometryMaskResult(BaseModel):
 
 class GeometrySegmentResponse(BaseModel):
     status: str
-    results: Optional[Dict[str, list[GeometryMaskResult]]] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    results: dict[str, list[GeometryMaskResult]] | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class Sam3Server(BaseFastAPIServer):

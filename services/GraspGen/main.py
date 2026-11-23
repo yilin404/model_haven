@@ -12,7 +12,7 @@ import logging
 import os
 import sys
 import time
-from typing import Any, Dict, Optional
+from typing import Any
 
 import numpy as np
 import torch
@@ -49,7 +49,7 @@ class GraspGenEngine(ModelEngine):
         self.cfg = load_grasp_cfg(config_path)
         self.gripper_name = self.cfg.data.gripper_name
         self.model_name = self.cfg.eval.model_name
-        self.sampler: Optional[GraspGenSampler] = None
+        self.sampler: GraspGenSampler | None = None
 
     def _load_impl(self) -> None:
         self.gpu_id = select_free_gpu()
@@ -73,7 +73,7 @@ class GraspGenEngine(ModelEngine):
         min_grasps: int,
         max_tries: int,
         remove_outliers: bool,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         torch.cuda.set_device(self.gpu_id)
 
         logger.info(
@@ -157,11 +157,11 @@ class GraspGenRequest(BaseModel):
 
 class GraspResponse(BaseModel):
     status: str
-    grasps: Optional[NDArrayData] = None
-    confidences: Optional[NDArrayData] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    grasps: NDArrayData | None = None
+    confidences: NDArrayData | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class GraspGenServer(BaseFastAPIServer):

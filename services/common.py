@@ -13,7 +13,7 @@ import gc
 import logging
 import time
 from contextlib import asynccontextmanager, suppress
-from typing import Any, Dict, Optional
+from typing import Any
 
 import torch
 import uvicorn
@@ -45,17 +45,17 @@ class ModelState(str, enum.Enum):
 
 class HealthResponse(BaseModel):
     status: str
-    model_state: Dict[str, str]
+    model_state: dict[str, str]
     gpu: str
-    gpu_memory_allocated_gb: Optional[float] = None
-    gpu_memory_reserved_gb: Optional[float] = None
-    idle_timeout: Optional[int] = None
+    gpu_memory_allocated_gb: float | None = None
+    gpu_memory_reserved_gb: float | None = None
+    idle_timeout: int | None = None
 
 
 class UnloadResponse(BaseModel):
     status: str
-    unloaded: Dict[str, bool]
-    model_state: Dict[str, str]
+    unloaded: dict[str, bool]
+    model_state: dict[str, str]
 
 
 # ===========================================================================
@@ -102,7 +102,7 @@ class ModelEngine(abc.ABC):
         self.state: ModelState = ModelState.NOT_LOADED
         self.operation_lock = asyncio.Lock()
         self.last_activity: float = time.monotonic()
-        self.gpu_id: Optional[int] = None
+        self.gpu_id: int | None = None
 
     # ------------------------------------------------------------------
     # Abstract: subclass must implement
@@ -116,7 +116,7 @@ class ModelEngine(abc.ABC):
         """Delete model objects and set refs to None. Base calls empty_cache."""
 
     @abc.abstractmethod
-    def _run_inference_impl(self, *args, **kwargs) -> Dict[str, Any]:
+    def _run_inference_impl(self, *args, **kwargs) -> dict[str, Any]:
         """Run inference. Return {"status": "success", ...} or {"status": "error", ...}."""
 
     # ------------------------------------------------------------------
@@ -127,7 +127,7 @@ class ModelEngine(abc.ABC):
         text = str(error).lower()
         return "cuda" in text and ("out of memory" in text or "cuda oom" in text)
 
-    def _clear_cuda_cache(self, gpu_id: Optional[int] = None) -> None:
+    def _clear_cuda_cache(self, gpu_id: int | None = None) -> None:
         gc.collect()
         if not torch.cuda.is_available():
             return
@@ -237,7 +237,7 @@ class ModelEngine(abc.ABC):
 
         return True
 
-    async def run_inference(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
+    async def run_inference(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         """Load the model and run one serialized inference operation.
 
         Args:
@@ -320,7 +320,7 @@ class BaseFastAPIServer(abc.ABC):
         self.port = port
         self.idle_timeout = idle_timeout
         self.idle_check_interval = idle_check_interval
-        self._idle_monitor_task: Optional[asyncio.Task] = None
+        self._idle_monitor_task: asyncio.Task | None = None
 
         assert self.idle_timeout >= 0
         assert self.idle_check_interval > 0

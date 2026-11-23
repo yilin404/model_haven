@@ -11,7 +11,7 @@ import sys
 import time
 from binascii import Error as BinasciiError
 from io import BytesIO
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 import numpy as np
 import torch
@@ -83,11 +83,11 @@ class DepthRequest(BaseModel):
         max_length=MAX_IMAGES,
         description="Base64-encoded PNG/JPEG images",
     )
-    extrinsics: Optional[NDArrayData] = Field(
+    extrinsics: NDArrayData | None = Field(
         default=None,
         description="Optional float array with shape (N, 4, 4)",
     )
-    intrinsics: Optional[NDArrayData] = Field(
+    intrinsics: NDArrayData | None = Field(
         default=None,
         description="Optional float array with shape (N, 3, 3)",
     )
@@ -97,7 +97,7 @@ class DepthRequest(BaseModel):
     )
 
     @model_validator(mode="after")
-    def validate_camera_payloads(self) -> "DepthRequest":
+    def validate_camera_payloads(self) -> DepthRequest:
         if (self.extrinsics is None) != (self.intrinsics is None):
             raise ValueError("extrinsics and intrinsics must be provided together")
         if self.extrinsics is None:
@@ -126,19 +126,19 @@ class DepthRequest(BaseModel):
 
 class DepthResponse(BaseModel):
     status: str
-    image_rgb: Optional[NDArrayData] = None
-    depth: Optional[NDArrayData] = None
-    confidence: Optional[NDArrayData] = None
-    extrinsics: Optional[NDArrayData] = None
-    intrinsics: Optional[NDArrayData] = None
-    metadata: Optional[dict[str, Any]] = None
+    image_rgb: NDArrayData | None = None
+    depth: NDArrayData | None = None
+    confidence: NDArrayData | None = None
+    extrinsics: NDArrayData | None = None
+    intrinsics: NDArrayData | None = None
+    metadata: dict[str, Any] | None = None
 
 
 class DepthAnythingV3Engine(ModelEngine):
     def __init__(self, model_name: str = DEFAULT_MODEL_NAME):
         super().__init__("model")
         self.model_name = model_name
-        self.model: Optional[DepthAnything3] = None
+        self.model: DepthAnything3 | None = None
 
     def _load_impl(self) -> None:
         self.gpu_id = select_free_gpu()
@@ -156,8 +156,8 @@ class DepthAnythingV3Engine(ModelEngine):
     def _run_inference_impl(
         self,
         images: list[PILImage.Image],
-        extrinsics: Optional[np.ndarray],
-        intrinsics: Optional[np.ndarray],
+        extrinsics: np.ndarray | None,
+        intrinsics: np.ndarray | None,
         process_res: int,
         process_res_method: str,
     ) -> dict[str, Any]:

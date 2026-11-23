@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 from io import BytesIO
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Literal
 
 import torch
 from fastapi import HTTPException
@@ -75,7 +75,7 @@ class Trellis2Engine(ModelEngine):
     def __init__(self, model_name: str = DEFAULT_MODEL):
         super().__init__("trellis2")
         self.model_name = model_name
-        self.pipeline: Optional[Trellis2ImageTo3DPipeline] = None
+        self.pipeline: Trellis2ImageTo3DPipeline | None = None
 
     def _load_impl(self) -> None:
         self.gpu_id = select_free_gpu()
@@ -93,13 +93,13 @@ class Trellis2Engine(ModelEngine):
     def _run_inference_impl(
         self,
         image: PILImage.Image,
-        seed: Optional[int],
-        pipeline_type: Optional[str],
+        seed: int | None,
+        pipeline_type: str | None,
         preprocess_image: bool,
         decimation_target: int,
         texture_size: int,
         remesh: bool,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         torch.cuda.set_device(self.gpu_id)
         seed = seed if seed is not None else torch.randint(0, 2**32, (1,)).item()
 
@@ -156,8 +156,8 @@ class GenerateRequest(BaseModel):
         ...,
         description="Base64-encoded image string and will be decoded to PILImage.Image",
     )
-    seed: Optional[int] = Field(default=None, description="Random seed")
-    pipeline_type: Optional[Literal["512", "1024", "1024_cascade", "1536_cascade"]] = Field(
+    seed: int | None = Field(default=None, description="Random seed")
+    pipeline_type: Literal["512", "1024", "1024_cascade", "1536_cascade"] | None = Field(
         default=None,
         description="Resolution pipeline; None uses the model default (1024_cascade)",
     )
@@ -191,10 +191,10 @@ class GenerateRequest(BaseModel):
 
 class GenerateResponse(BaseModel):
     status: str
-    glb_data: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    glb_data: str | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class Trellis2Server(BaseFastAPIServer):

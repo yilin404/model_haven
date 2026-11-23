@@ -18,7 +18,7 @@ import os
 import sys
 import time
 from io import BytesIO
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import torch
 from diffusers import Flux2KleinPipeline
@@ -76,7 +76,7 @@ class FLUX2KleinEngine(ModelEngine):
     def __init__(self, model_name: str = DEFAULT_MODEL):
         super().__init__("model")
         self.model_name = model_name
-        self.pipeline: Optional[Flux2KleinPipeline] = None
+        self.pipeline: Flux2KleinPipeline | None = None
 
     def _load_impl(self) -> None:
         self.gpu_id = select_free_gpu()
@@ -101,14 +101,14 @@ class FLUX2KleinEngine(ModelEngine):
     def _run_inference_impl(
         self,
         prompt: str,
-        seed: Optional[int],
+        seed: int | None,
         height: int,
         width: int,
         num_inference_steps: int,
         guidance_scale: float,
         num_images_per_prompt: int,
-        image: Optional[Image.Image] = None,
-    ) -> Dict[str, Any]:
+        image: Image.Image | None = None,
+    ) -> dict[str, Any]:
         mode = "image-editing" if image is not None else "text-to-image"
         logger.info(
             f"Generating image ({mode}): '{prompt[:80]}' (seed={seed}, "
@@ -176,7 +176,7 @@ class TextToImageRequest(BaseModel):
     prompt: str = Field(
         ..., min_length=1, description="Text prompt for image generation"
     )
-    seed: Optional[int] = Field(
+    seed: int | None = Field(
         default=None, description="Random seed for reproducibility"
     )
     height: int = Field(
@@ -210,7 +210,7 @@ class ImageToImageRequest(BaseModel):
             "with the reference image"
         ),
     )
-    seed: Optional[int] = Field(
+    seed: int | None = Field(
         default=None, description="Random seed for reproducibility"
     )
     height: int = Field(
@@ -234,7 +234,7 @@ class ImageToImageRequest(BaseModel):
     num_images_per_prompt: int = Field(
         default=1, ge=1, le=4, description="Number of images to generate"
     )
-    strength: Optional[float] = Field(
+    strength: float | None = Field(
         default=None,
         ge=0.0,
         le=1.0,
@@ -248,10 +248,10 @@ class ImageToImageRequest(BaseModel):
 
 class ImageResponse(BaseModel):
     status: str
-    images: Optional[List[str]] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    images: list[str] | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class FLUX2KleinServer(BaseFastAPIServer):

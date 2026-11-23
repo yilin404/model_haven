@@ -18,7 +18,7 @@ import os
 import sys
 import time
 from collections import defaultdict
-from typing import Any, Dict, Optional
+from typing import Any
 
 import numpy as np
 import torch
@@ -179,7 +179,7 @@ def segment_points(
     prompt_num: int,
     prompt_bs: int,
     seed: int,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Segment a point cloud into parts, mirroring the official ``mesh_sam``.
 
     Steps 1-3 follow ``auto_mask.py::mesh_sam`` verbatim on the point level:
@@ -237,7 +237,7 @@ def segment_points(
     mask_sorted = [mask_list[i] for i in order]
     iou_sorted = [iou_list[i] for i in order]
 
-    clusters: Dict[int, list[int]] = defaultdict(list)
+    clusters: dict[int, list[int]] = defaultdict(list)
     for i in range(prompt_num):
         mask_i = mask_sorted[i]
         for j in clusters.keys():
@@ -249,7 +249,7 @@ def segment_points(
 
     # 阶段 4：过滤成员数 <= 2 的簇，再按 bbox IoU > 0.5 二次合并（官方两步）
     filtered = [i for i in clusters if len(clusters[i]) > 2]
-    merged: Dict[int, list[int]] = {}
+    merged: dict[int, list[int]] = {}
     consumed = [False] * len(filtered)
     for pos, i in enumerate(filtered):
         if consumed[pos]:
@@ -298,7 +298,7 @@ class P3SamEngine(ModelEngine):
         super().__init__("model")
         self.hf_repo = hf_repo
         self.ckpt_filename = ckpt_filename
-        self.model: Optional[P3SAM] = None
+        self.model: P3SAM | None = None
 
     def _load_impl(self) -> None:
         self.gpu_id = select_free_gpu()
@@ -330,7 +330,7 @@ class P3SamEngine(ModelEngine):
         prompt_num: int,
         prompt_bs: int,
         seed: int,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         torch.cuda.set_device(self.gpu_id)
 
         logger.info(
@@ -397,11 +397,11 @@ class SegmentRequest(BaseModel):
 
 class SegmentResponse(BaseModel):
     status: str
-    labels: Optional[NDArrayData] = None
-    num_parts: Optional[int] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    labels: NDArrayData | None = None
+    num_parts: int | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 MAX_POINTS = 2_000_000

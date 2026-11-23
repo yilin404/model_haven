@@ -14,7 +14,7 @@ import os
 import sys
 import time
 from io import BytesIO
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import torch
 from fastapi import HTTPException
@@ -75,8 +75,8 @@ class RamEngine(ModelEngine):
     def _run_inference_impl(
         self,
         image: PILImage.Image,
-        threshold: Optional[float],
-    ) -> Dict[str, Any]:
+        threshold: float | None,
+    ) -> dict[str, Any]:
         torch.cuda.set_device(self.gpu_id)
         # Optional per-request threshold override on the stateful model; restore in finally.
         old_threshold = None
@@ -133,7 +133,7 @@ class TagRequest(BaseModel):
         ...,
         description="Base64-encoded image string and will be decoded to PILImage.Image",
     )
-    threshold: Optional[float] = Field(
+    threshold: float | None = Field(
         default=None,
         ge=0,
         le=1,
@@ -159,11 +159,11 @@ class TagRequest(BaseModel):
 
 class TagResponse(BaseModel):
     status: str
-    tags: Optional[List[str]] = None
-    tags_chinese: Optional[List[str]] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    tags: list[str] | None = None
+    tags_chinese: list[str] | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class RamServer(BaseFastAPIServer):

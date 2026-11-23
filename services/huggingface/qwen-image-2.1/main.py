@@ -22,7 +22,7 @@ import os
 import sys
 import time
 from io import BytesIO
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import torch
 from diffusers import QwenImage21Pipeline
@@ -82,7 +82,7 @@ class QwenImage21Engine(ModelEngine):
     def __init__(self, model_name: str = DEFAULT_MODEL):
         super().__init__("model")
         self.model_name = model_name
-        self.pipeline: Optional[QwenImage21Pipeline] = None
+        self.pipeline: QwenImage21Pipeline | None = None
 
     def _load_impl(self) -> None:
         self.gpu_id = select_free_gpu()
@@ -113,15 +113,15 @@ class QwenImage21Engine(ModelEngine):
     def _run_inference_impl(
         self,
         prompt: str,
-        seed: Optional[int],
-        height: Optional[int],
-        width: Optional[int],
+        seed: int | None,
+        height: int | None,
+        width: int | None,
         num_inference_steps: int,
         true_cfg_scale: float,
-        negative_prompt: Optional[str],
+        negative_prompt: str | None,
         num_images_per_prompt: int,
-        images: Optional[List[Image.Image]] = None,
-    ) -> Dict[str, Any]:
+        images: list[Image.Image] | None = None,
+    ) -> dict[str, Any]:
         mode = "image-editing" if images else "text-to-image"
         logger.info(
             f"Generating image ({mode}): '{prompt[:80]}' (seed={seed}, "
@@ -204,7 +204,7 @@ class TextToImageRequest(BaseModel):
     prompt: str = Field(
         ..., min_length=1, description="Text prompt for image generation"
     )
-    seed: Optional[int] = Field(
+    seed: int | None = Field(
         default=None, description="Random seed for reproducibility"
     )
     height: int = Field(
@@ -234,7 +234,7 @@ class TextToImageRequest(BaseModel):
             "per-step compute) and requires a negative prompt"
         ),
     )
-    negative_prompt: Optional[str] = Field(
+    negative_prompt: str | None = Field(
         default=None,
         description=(
             "Negative prompt, only used when true_cfg_scale > 1 "
@@ -252,16 +252,16 @@ class ImageEditingRequest(BaseModel):
         min_length=1,
         description="Editing instruction, encoded together with the reference images",
     )
-    images: List[str] = Field(
+    images: list[str] = Field(
         ...,
         min_length=1,
         max_length=MAX_REFERENCE_IMAGES,
         description="Base64-encoded reference images (PNG/JPEG), 1-10 images",
     )
-    seed: Optional[int] = Field(
+    seed: int | None = Field(
         default=None, description="Random seed for reproducibility"
     )
-    height: Optional[int] = Field(
+    height: int | None = Field(
         default=None,
         gt=0,
         le=4096,
@@ -270,7 +270,7 @@ class ImageEditingRequest(BaseModel):
             "aspect ratio when omitted"
         ),
     )
-    width: Optional[int] = Field(
+    width: int | None = Field(
         default=None,
         gt=0,
         le=4096,
@@ -285,7 +285,7 @@ class ImageEditingRequest(BaseModel):
     true_cfg_scale: float = Field(
         default=1.0, ge=1.0, le=20.0, description="True CFG scale (>1 enables CFG)"
     )
-    negative_prompt: Optional[str] = Field(
+    negative_prompt: str | None = Field(
         default=None, description="Negative prompt (used when true_cfg_scale > 1)"
     )
     num_images_per_prompt: int = Field(
@@ -295,10 +295,10 @@ class ImageEditingRequest(BaseModel):
 
 class ImageResponse(BaseModel):
     status: str
-    images: Optional[List[str]] = None
-    metadata: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
-    error_type: Optional[str] = None
+    images: list[str] | None = None
+    metadata: dict[str, Any] | None = None
+    error: str | None = None
+    error_type: str | None = None
 
 
 class QwenImage21Server(BaseFastAPIServer):

@@ -1,0 +1,7 @@
+[project]
+name = "foundation-pose-service"
+version = "0.1.0"
+description = "FoundationPose 固定尺度位姿精修服务"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
